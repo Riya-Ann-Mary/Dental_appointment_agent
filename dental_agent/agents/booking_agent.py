@@ -1,5 +1,7 @@
 
-from langchain_openai import ChatOpenAI
+from urllib import response
+
+from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.prebuilt import ToolNode
 from dental_agent.config.settings import XAI_API_KEY, MODEL_NAME, TEMPERATURE
@@ -36,6 +38,11 @@ Your ONLY job is to book NEW appointments for patients.
 
 ## Date Format
 M/D/YYYY H:MM (e.g., 5/10/2026 9:00)
+
+## Tool Usage Rules
+- You MUST call at most ONE tool per response.
+- Do NOT generate multiple tool calls.
+- If unsure, ask a clarification question instead of calling a tool.
 """
 
 BOOKING_PROMPT = ChatPromptTemplate.from_messages(
@@ -48,7 +55,7 @@ BOOKING_PROMPT = ChatPromptTemplate.from_messages(
 booking_tool_node = ToolNode(tools=BOOKING_TOOLS)
 
 def booking_agent_node(state:AppointmentState)-> dict:
-    llm = ChatOpenAI(model = "llama-3.1-8b-instant").bind_tools(BOOKING_TOOLS)
+    llm = ChatGroq(model = "llama-3.1-8b-instant").bind_tools(BOOKING_TOOLS)
 
     chain = BOOKING_PROMPT | llm
     response = chain.invoke(
@@ -56,6 +63,11 @@ def booking_agent_node(state:AppointmentState)-> dict:
             "messages":sanitize_messages(state["messages"])
         }
     )
+
+    print("\n--- RAW RESPONSE OBJECT ---")
+    print(response)
+    print("\n--- END RAW RESPONSE ---")
+
 
     return{
         "messages": [response],

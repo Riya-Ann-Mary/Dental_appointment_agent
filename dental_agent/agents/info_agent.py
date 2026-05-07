@@ -1,4 +1,4 @@
-from langchain_openai import ChatOpenAI
+from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import AIMessage
 from langgraph.prebuilt import ToolNode
@@ -37,6 +37,11 @@ Your role is to answer queries about doctor availability, schedules, and appoint
 
 ## Date Format
 All dates follow M/D/YYYY H:MM format (e.g., 5/10/2026 9:00).
+
+## Tool Usage Rules
+- You MUST call at most ONE tool per response.
+- Do NOT generate multiple tool calls.
+- If unsure, ask a clarification question instead of calling a tool.
 """
 
 BOOKING_PROMPT = ChatPromptTemplate.from_messages( 
@@ -49,7 +54,7 @@ BOOKING_PROMPT = ChatPromptTemplate.from_messages(
 info_tool_node = ToolNode(tools=INFO_TOOLS)
 
 def info_agent_node(state: AppointmentState)-> dict:
-    llm = ChatOpenAI(model = "llama-3.1-8b-instant").bind_tools(INFO_TOOLS)
+    llm = ChatGroq(model = "llama-3.1-8b-instant").bind_tools(INFO_TOOLS)
 
     chain = BOOKING_PROMPT | llm
     response = chain.invoke(
@@ -58,7 +63,11 @@ def info_agent_node(state: AppointmentState)-> dict:
         }
     )
 
+    print("\n--- RAW RESPONSE OBJECT ---")
+    print(response)
+    print("\n--- END RAW RESPONSE ---")
+
     return {
-        "messages": response,
+        "messages": [response],
         "final_response": response.content if not response.tool_calls else None,
     }

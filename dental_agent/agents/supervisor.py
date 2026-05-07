@@ -1,4 +1,6 @@
-from langchain_openai import ChatOpenAI
+from urllib import response
+
+from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 from dental_agent.config.settings import XAI_API_KEY, MODEL_NAME, TEMPERATURE
@@ -45,13 +47,17 @@ SUPERVISOR_PROMPT = ChatPromptTemplate.from_messages(
 
 def supervisor_node(state:AppointmentState) -> dict:
 
-    llm = ChatOpenAI(model = "llama-3.1-8b-instant").with_structured_output(SupercisorDecision)
+    llm = ChatGroq(model = "llama-3.1-8b-instant").with_structured_output(SupercisorDecision)
     chain = SUPERVISOR_PROMPT | llm
     decision: SupercisorDecision = chain.invoke(
         {
             "messages":sanitize_messages(state["messages"])
         }
     )
+
+    print("\n--- RAW RESPONSE OBJECT FROM SUPERVISOR ---")
+    print(decision)
+    print("\n--- END RESPONSE FROM SUPERVISOR ---")
 
     return {
         "intent": decision.intent,

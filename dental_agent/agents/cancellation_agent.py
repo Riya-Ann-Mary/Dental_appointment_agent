@@ -1,5 +1,5 @@
 
-from langchain_openai import ChatOpenAI
+from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.prebuilt import ToolNode
 from dental_agent.config.settings import XAI_API_KEY, MODEL_NAME, TEMPERATURE
@@ -37,6 +37,11 @@ Your ONLY job is to cancel existing appointments.
 
 ## Date Format
 M/D/YYYY H:MM (e.g., 5/8/2026 8:30)
+
+## Tool Usage Rules
+- You MUST call at most ONE tool per response.
+- Do NOT generate multiple tool calls.
+- If unsure, ask a clarification question instead of calling a tool.
 """
 
 
@@ -47,7 +52,7 @@ CANCEL_PROMPT = ChatPromptTemplate.from_messages(
 cancellation_tool_node = ToolNode(tools=CANCEL_TOOLS)
 
 def cancellation_agent_node(state:AppointmentState)-> dict:
-    llm = ChatOpenAI(model = "llama-3.1-8b-instant").bind_tools(CANCEL_TOOLS)
+    llm = ChatGroq(model = "llama-3.1-8b-instant").bind_tools(CANCEL_TOOLS)
 
     chain = CANCEL_PROMPT | llm
     response = chain.invoke(
@@ -55,6 +60,10 @@ def cancellation_agent_node(state:AppointmentState)-> dict:
             "messages":sanitize_messages(state["messages"])
         }
     )
+
+    print("\n--- RAW RESPONSE OBJECT ---")
+    print(response)
+    print("\n--- END RAW RESPONSE ---")
 
     return{
         "messages": [response],
